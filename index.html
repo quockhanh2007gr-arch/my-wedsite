@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vowel Game Show - Premium Kahoot Style</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<style>
+    :root {
+        --kahoot-bg: #46178f;
+        --kahoot-red: #e21b3c;
+        --kahoot-blue: #1368ce;
+        --kahoot-yellow: #d89e00;
+        --kahoot-green: #26890c;
+        --card-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    body {
+        margin: 0; font-family: 'Montserrat', sans-serif;
+        background: radial-gradient(circle, #5c25b3 0%, var(--kahoot-bg) 100%);
+        color: white; text-align: center; min-height: 100vh;
+        display: flex; align-items: center; justify-content: center;
+        overflow-x: hidden; padding: 20px; box-sizing: border-box;
+    }
+
+    .screen { display: none; width: 100%; max-width: 800px; }
+    .active { display: block; animation: fadeInUpCustom 0.4s ease-out; }
+
+    @keyframes fadeInUpCustom {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+        background: white; color: #333; padding: 40px; border-radius: 24px;
+        box-shadow: var(--card-shadow); margin: auto; max-width: 550px;
+        width: 100%; box-sizing: border-box; position: relative; border: 4px solid #f1f1f1;
+    }
+
+    h1 { color: #222; font-size: 34px; font-weight: 900; margin-bottom: 20px; text-transform: uppercase; letter-spacing: -0.5px; }
+    h2 { font-size: 24px; font-weight: 800; color: var(--kahoot-bg); margin-top: 0; }
+
+    /* Rules Screen */
+    .rules-list { text-align: left; padding-left: 20px; font-size: 16px; color: #444; line-height: 1.8; font-weight: 600; }
+    .rules-list li { margin-bottom: 12px; }
+    .rules-list strong { color: var(--kahoot-red); }
+
+    /* Input & Forms */
+    .input-group { margin: 18px 0; text-align: left; }
+    .input-group label { font-weight: 800; color: #555; font-size: 14px; margin-left: 5px; }
+    input {
+        width: 100%; padding: 15px; margin-top: 6px; border: 2px solid #ddd;
+        border-radius: 12px; font-size: 16px; font-weight: bold; box-sizing: border-box;
+        outline: none; text-align: center; background: #fafafa; transition: 0.3s;
+    }
+    input:focus { border-color: var(--kahoot-bg); background: #fff; box-shadow: 0 0 12px rgba(70, 23, 143, 0.25); }
+    .error-msg { color: var(--kahoot-red); font-size: 14px; font-weight: bold; margin-top: 6px; display: none; text-align: left; margin-left: 5px; }
+
+    /* Avatar Grid */
+    .avatar-title { font-size: 15px; font-weight: 800; margin: 15px 0 5px; color: #444; text-align: left; }
+    .avatar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+    .avatar-option {
+        background: #eee; padding: 10px; border-radius: 12px; cursor: pointer;
+        font-size: 24px; transition: 0.2s; border: 2px solid transparent; text-align: center;
+    }
+    .avatar-option:hover { transform: scale(1.15); background: #e2d5f8; }
+    .avatar-option.selected { border-color: var(--kahoot-bg); background: #d3beff; transform: scale(1.15); }
+
+    /* Buttons */
+    button { border: none; cursor: pointer; font-weight: 900; font-size: 18px; transition: all 0.2s ease; box-sizing: border-box; border-radius: 12px; }
+    .startBtn { background: var(--kahoot-bg); color: white; width: 100%; padding: 18px; margin-top: 20px; box-shadow: 0 5px 0 #2c0e5e; }
+    .startBtn:hover { filter: brightness(1.15); transform: translateY(-2px); box-shadow: 0 7px 0 #2c0e5e; }
+    .startBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #2c0e5e; }
+    
+    .nav-btn { background: #333; color: white; width: 100%; padding: 16px; margin-top: 15px; box-shadow: 0 4px 0 #111; }
+    .nav-btn:hover { filter: brightness(1.2); transform: translateY(-2px); }
+
+    /* Progress Bar */
+    .progress-container { width: 100%; background: rgba(0,0,0,0.25); height: 14px; border-radius: 7px; margin-bottom: 15px; overflow: hidden; border: 2px solid rgba(255,255,255,0.1); }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #26890c, #40c015); transition: width 0.4s cubic-bezier(0.1, 0.8, 0.3, 1); }
+
+    /* Game Screen CSS */
+    .top-bar { display: flex; justify-content: space-between; align-items: center; background: white; color: #333; padding: 12px 24px; border-radius: 16px; font-weight: 900; font-size: 20px; margin-bottom: 15px; box-shadow: 0 6px 15px rgba(0,0,0,0.1); position: relative; }
+    .timer-box { font-size: 28px; font-weight: 900; color: white; background: #222; border-radius: 50%; width: 65px; height: 65px; display: flex; align-items: center; justify-content: center; border: 4px solid #222; transition: all 0.2s; }
+    .timer-urgent { background: var(--kahoot-red) !important; border-color: white !important; animation: pulseTimer 0.4s infinite alternate, shakeTimer 0.1s infinite alternate; }
+
+    /* Streak Badge */
+    .streak-badge { background: linear-gradient(45deg, #ff416c, #ff4b2b); color: white; padding: 8px 16px; border-radius: 20px; font-size: 16px; display: none; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+    .question-box { background: white; color: #333; padding: 35px 20px; font-size: 28px; font-weight: 900; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 6px 0 rgba(0,0,0,0.1); border: 2px solid #e0e0e0; }
+    
+    .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .btnQ { padding: 30px 20px; font-size: 22px; color: white; border-radius: 16px; box-shadow: 0 6px 0 rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center; min-height: 105px; position: relative; }
+    .btnQ:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-3px); }
+    .btnQ:disabled { opacity: 0.8; cursor: not-allowed; }
+    
+    .ans-0 { background-color: var(--kahoot-red); } 
+    .ans-1 { background-color: var(--kahoot-blue); } 
+    .ans-2 { background-color: var(--kahoot-yellow); } 
+    .ans-3 { background-color: var(--kahoot-green); }
+
+    .correct { background: var(--kahoot-green) !important; box-shadow: 0 0 25px rgba(38,137,12,0.6) !important; border: 4px solid white; transform: scale(1.03); z-index: 5; }
+    .wrong { filter: grayscale(100%); opacity: 0.25 !important; }
+
+    /* Floating Score Effect */
+    .floating-score { position: absolute; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.6); animation: floatUpScore 1s ease-out forwards; pointer-events: none; z-index: 99; white-space: nowrap; }
+
+    /* Fun Fact */
+    .fun-fact-card { background: #fff3e0; border: 2px solid #ffb74d; border-radius: 16px; padding: 20px; margin-top: 20px; text-align: left; display: none; animation: fadeIn 0.4s; }
+    .fun-fact-title { font-size: 18px; font-weight: 900; color: #e65100; margin-bottom: 5px; }
+    .fun-fact-text { font-size: 15px; font-weight: 700; color: #5d4037; line-height: 1.6; margin-bottom: 15px; }
+
+    /* FINISH SCREEN & DYNAMIC CHART */
+    .finish-badge { font-size: 70px; margin-bottom: 10px; animation: bounceIn 1s; }
+    .chart-container { background: #f9f9f9; border-radius: 16px; padding: 25px; margin: 20px 0; border: 2px solid #eaeaea; }
+    .chart-box { display: flex; justify-content: space-around; align-items: flex-end; height: 160px; padding-top: 20px; position: relative; }
+    .chart-bar-container { display: flex; flex-direction: column; align-items: center; width: 40%; }
+    .chart-bar { width: 65px; height: 0%; border-radius: 10px 10px 0 0; transition: height 1.5s ease-out; position: relative; box-shadow: inset 0 4px 10px rgba(255,255,255,0.3); }
+    .chart-bar-value { position: absolute; top: -30px; font-weight: 900; font-size: 16px; color: #333; width: 100%; text-align: center; }
+    .chart-label { font-size: 14px; font-weight: 900; margin-top: 10px; color: #555; text-transform: uppercase; }
+
+    .board-container { background: white; border-radius: 16px; padding: 15px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.05); color: #333; max-height: 250px; overflow-y: auto; border: 2px solid #eee; margin-bottom: 15px; }
+    .rank { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid #eee; font-size: 15px; font-weight: 700; }
+    .rank:last-child { border-bottom: none; }
+    .rank:nth-child(even) { background: #fbfbfb; }
+
+    /* Animations */
+    @keyframes pulseTimer { 0% { transform: scale(1); } 100% { transform: scale(1.15); } }
+    @keyframes shakeTimer { 0% { transform: rotate(-2deg); } 100% { transform: rotate(2deg); } }
+    @keyframes floatUpScore { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 20% { opacity: 1; transform: translateY(-20px) scale(1.1); } 100% { opacity: 0; transform: translateY(-100px) scale(1.3); } }
+    @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 80% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
+    @keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+</style>
+</head>
+<body>
+
+<div id="s0" class="screen active">
+    <div class="card animate__animated animate__zoomIn">
+        <h1 style="color: var(--kahoot-bg); font-size: 38px;">🎮 VOWEL GAME SHOW</h1>
+        <h2 style="color: var(--kahoot-red)">CHÀO MỪNG BẠN THAM GIA</h2>
+        <ul class="rules-list">
+            <li>Trải nghiệm <strong>20 câu hỏi</strong> trắc nghiệm chuyên sâu về Nguyên âm. Vị trí đáp án được đảo ngẫu nhiên liên tục!</li>
+            <li>Thời gian suy nghĩ cực kỳ chớp nhoáng: <strong>8 giây</strong> mỗi câu.</li>
+            <li><strong>🔥 HỆ THỐNG STREAK (Chuỗi):</strong> Trả lời đúng liên tiếp để nhận thưởng điểm cực lớn:
+                <ul>
+                    <li>Đúng 3 câu: Thưởng <strong>+20 điểm</strong></li>
+                    <li>Đúng 4 câu: Thưởng <strong>+30 điểm</strong></li>
+                    <li>Tối đa thưởng lên tới <strong>+50 điểm</strong> cho mỗi câu!</li>
+                </ul>
+            </li>
+            <li><strong>Vòng Ôn Tập:</strong> Hệ thống tự động gom các câu sai về cuối game để bạn phục thù.</li>
+        </ul>
+        <button class="startBtn" onclick="initAudioContextAndNext()">TÔI ĐÃ SẴN SÀNG ➔</button>
+    </div>
+</div>
+
+<div id="s1" class="screen">
+    <div class="card">
+        <h1>HỒ SƠ KHẢO SÁT</h1>
+        <div class="input-group">
+            <label>Tên / Nickname</label>
+            <input id="name" placeholder="Nhập tên của bạn">
+        </div>
+        <div class="input-group">
+            <label>Email (Bắt buộc đuôi @gmail.com)</label>
+            <input id="email" type="email" placeholder="ví dụ: nguyenvana@gmail.com">
+            <div id="emailError" class="error-msg">❌ Email của bạn chưa đúng định dạng @gmail.com</div>
+        </div>
+        <div class="input-group">
+            <label>Mã Số Sinh Viên (MSSV)</label>
+            <input id="mssv" placeholder="Nhập mã số sinh viên">
+        </div>
+        
+        <div class="avatar-title">Chọn Linh vật đại diện</div>
+        <div class="avatar-grid" id="avatarGrid"></div>
+
+        <button class="startBtn" onclick="validateAndStart()">VÀO PHÒNG THI ĐẤU 🚀</button>
+    </div>
+</div>
+
+<div id="s2" class="screen">
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <div class="top-bar">
+        <div class="timer-box" id="timerBox"><span id="timer">8</span></div>
+        <div class="streak-badge" id="streakBadge">🔥 Chuỗi: 3</div>
+        <div>ĐIỂM: <span id="score" style="color: var(--kahoot-blue);">0</span></div>
+    </div>
+    
+    <div id="roundTitle" style="font-size: 18px; font-weight: 800; margin: 10px 0; color: #ffeb3b; text-shadow: 1px 1px 2px rgba(0,0,0,0.4); text-transform: uppercase;"></div>
+    
+    <div class="question-box" id="questionText">Đang thiết lập dữ liệu...</div>
+    <div class="answers-grid" id="answers"></div>
+    
+    <div class="fun-fact-card" id="funFactCard">
+        <div class="fun-fact-title">💡 Giải Thích Ngữ Âm (Fun Fact)</div>
+        <div class="fun-fact-text" id="funFactText">...</div>
+        <button class="startBtn" style="margin-top:0; padding: 14px; background: #e65100; box-shadow: 0 4px 0 #b33f00;" onclick="nextStepAfterFunFact()">Tiếp tục câu tiếp theo ➔</button>
+    </div>
+</div>
+
+<div id="s3" class="screen">
+    <div class="card animate__animated animate__bounceIn">
+        <h1 style="color: var(--kahoot-bg);">🔄 KÍCH HOẠT ÔN TẬP</h1>
+        <h2 style="font-size: 20px; color:#555;">Hệ thống đã gom các câu bạn trả lời sai để hỗ trợ ghi nhớ sâu hơn!</h2>
+        <div style="background: #f0f0f0; padding: 15px; border-radius: 12px; margin: 20px 0; font-weight: bold; text-align: left; color:#444; font-size:15px; line-height: 1.7;">
+            • Mỗi câu vượt qua: +10 điểm.<br>
+            • Hệ thống Streak vẫn hoạt động, giúp bạn nhân đôi điểm số dễ dàng.
+        </div>
+        <button class="startBtn" onclick="startReviewRound()">BẮT ĐẦU ÔN TẬP NGAY ➔</button>
+    </div>
+</div>
+
+<div id="s4" class="screen">
+    <div class="card animate__animated animate__backInDown" style="max-width: 600px;">
+        <div class="finish-badge">🏆</div>
+        <h1 style="margin-bottom: 5px;">HOÀN THÀNH XUẤT SẮC!</h1>
+        <h2 id="resultMsg" style="margin-bottom: 15px;">Chúc mừng bạn đã về đích!</h2>
+        <p id="resultDetail" style="font-size: 16px; font-weight:800; color:#555; margin: 0;"></p>
+        
+        <div class="chart-container">
+            <div style="font-weight: 900; font-size:15px; color:#444; margin-bottom: 10px; text-align: left; border-bottom: 1px solid #ddd; padding-bottom: 5px;">📊 BIỂU ĐỒ TỈ LỆ ĐÁP ÁN</div>
+            <div class="chart-box">
+                <div class="chart-bar-container">
+                    <div class="chart-bar" id="chartCorrect" style="background: linear-gradient(to top, #1e6b05, var(--kahoot-green));">
+                        <div class="chart-bar-value" id="valCorrect">0%</div>
+                    </div>
+                    <div class="chart-label" style="color: var(--kahoot-green);">ĐÚNG (<span id="countCorrect">0</span>)</div>
+                </div>
+                <div class="chart-bar-container">
+                    <div class="chart-bar" id="chartWrong" style="background: linear-gradient(to top, #b3122b, var(--kahoot-red));">
+                        <div class="chart-bar-value" id="valWrong">0%</div>
+                    </div>
+                    <div class="chart-label" style="color: var(--kahoot-red);">SAI (<span id="countWrong">0</span>)</div>
+                </div>
+            </div>
+        </div>
+
+        <h3 style="text-align:left; border-bottom: 2px solid #eaeaea; padding-bottom: 6px; margin: 25px 0 10px; color:#222;">📋 BẢNG VÀNG CAO THỦ ONLINE</h3>
+        <div class="board-container" id="board"></div>
+        
+        <button class="nav-btn" onclick="resetGame()" style="background: var(--kahoot-bg); box-shadow: 0 4px 0 #2a0e5c;">⬅ Chơi Lại Trận Mới</button>
+    </div>
+</div>
+
+<script>
+    const avatars = ["🦁", "🦊", "🐼", "🐨", "🐯", "🐰", "🐱", "🐶", "🐸", "🐷"];
+    let player = {}, index = 0, score = 0, timeLeft = 8, timerInterval;
+    let selectedAvatar = "🦁";
+
+    let isReviewRound = false;
+    let wrongQuestionsIndices = [];
+    let reviewIndex = 0;
+    
+    // Streak Trackers
+    let currentStreak = 0; 
+    let correctCount = 0;
+    let wrongCount = 0;
+
+    // --- HỆ THỐNG PHÁT THẠCH ÂM THANH NATIVE (WEB AUDIO API) ---
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function generateBeep(freq, duration, type = 'sine', gainStart = 0.3) {
+        if (!audioCtx) return;
+        try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            let osc = audioCtx.createOscillator();
+            let gainNode = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(gainStart, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    function playSoundEffect(type) {
+        initAudio();
+        if (type === 'correct') {
+            generateBeep(523.25, 0.12, 'triangle', 0.4); 
+            setTimeout(() => generateBeep(659.25, 0.25, 'triangle', 0.4), 80); 
+        } else if (type === 'wrong') {
+            generateBeep(150, 0.35, 'sawtooth', 0.5);
+        } else if (type === 'tick') {
+            generateBeep(880, 0.04, 'sine', 0.2);
+        } else if (type === 'finish') {
+            let notes = [261.63, 329.63, 392.00, 523.25, 659.25];
+            notes.forEach((freq, idx) => {
+                setTimeout(() => generateBeep(freq, 0.25, 'square', 0.25), idx * 120);
+            });
+        }
+    }
+
+    function initAudioContextAndNext() {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        showScreen(1);
+    }
+
+    const baseQuestions = [
+        { q: "What is the vowel sound in 'bus'?", a: ["/ʌ/", "/ɒ/", "/æ/", "/ʊ/"], correctText: "/ʌ/", fact: "Âm /ʌ/ là một nguyên âm ngắn, xuất hiện trong từ 'bus' (xe buýt), khẩu hình mở tự nhiên tựa như âm 'ớ' nhẹ nhàng." },
+        { q: "Which sound is found in the word 'dog'?", a: ["/ɒ/", "/ɔ:/", "/ʌ/", "/ə/"], correctText: "/ɒ/", fact: "Âm /ɒ/ xuất hiện trong 'dog' (con chó). Đây là nguyên âm ngắn, tròn môi, cuống lưỡi hơi hạ xuống trong giọng Anh-Anh." },
+        { q: "What is the vowel sound in 'pig'?", a: ["/ɪ/", "/i:/", "/e/", "/æ/"], correctText: "/ɪ/", fact: "Âm /ɪ/ trong 'pig' (con lợn) là nguyên âm ngắn, dứt khoát, cơ miệng thư giãn hơn rất nhiều so với âm /i:/." },
+        { q: "Which sound is used in the word 'book'?", a: ["/ʊ/", "/u:/", "/ɒ/", "/ʌ/"], correctText: "/ʊ/", fact: "Từ 'book' (quyển sách) chứa nguyên âm ngắn /ʊ/. Hãy chú ý không kéo dài môi như âm /u:/ của từ 'boot'." },
+        { q: "What is the vowel sound in 'skirt'?", a: ["/ɜ:/", "/ə/", "/ɔ:/", "/ɑ:/"], correctText: "/ɜ:/", fact: "Âm /ɜ:/ trong 'skirt' (chiếc váy ngắn) là một nguyên âm dài, lưỡi giữ ở vị trí trung tâm, thường đi với tổ hợp chữ 'ir', 'ur' hoặc 'er'." },
+        { q: "Identify the final vowel sound in 'teacher':", a: ["/ə/", "/ɜ:/", "/ɪ/", "/i:/"], correctText: "/ə/", fact: "Âm kết thúc của 'teacher' (giáo viên) là Schwa /ə/. Đây là nguyên âm phổ biến nhất trong tiếng Anh, luôn không được nhấn trọng âm." },
+        { q: "What is the vowel sound in 'car'?", a: ["/ɑ:/", "/æ/", "/ɔ:/", "/ʌ/"], correctText: "/ɑ:/", fact: "Âm /ɑ:/ trong từ 'car' (ô tô) là nguyên âm dài, hạ hàm thấp và mở rộng khoang miệng ra phía sau." },
+        { q: "Which sound is found in the word 'ball'?", a: ["/ɔ:/", "/ɒ/", "/ɑ:/", "/ə/"], correctText: "/ɔ:/", fact: "Âm /ɔ:/ trong từ 'ball' (quả bóng) là nguyên âm dài, tròn môi và hướng hơi sâu vào trong vòm họng." },
+        { q: "What is the vowel sound in 'read'?", a: ["/i:/", "/ɪ/", "/e/", "/ɜ:/"], correctText: "/i:/", fact: "Từ 'read' (đọc) chứa nguyên âm dài /i:/, khi phát âm khóe môi căng rộng sang hai bên giống như đang mỉm cười." },
+        { q: "Which sound is used in the word 'shoe'?", a: ["/u:/", "/ʊ/", "/ɔ:/", "/əʊ/"], correctText: "/u:/", fact: "Âm /u:/ trong 'shoe' (chiếc giày) là nguyên âm dài, môi chu tròn và đẩy nhẹ về phía trước." },
+        { q: "What is the vowel sound in 'bell'?", a: ["/e/", "/æ/", "/ɪ/", "/i:/"], correctText: "/e/", fact: "Âm /e/ trong từ 'bell' (cái chuông) là nguyên âm ngắn, mở miệng rộng hơn âm /ɪ/ một chút và dứt khoát." },
+        { q: "Which sound is found in the word 'hat'?", a: ["/æ/", "/e/", "/ɑ:/", "/ʌ/"], correctText: "/æ/", fact: "Âm /æ/ trong 'hat' (cái mũ) là âm bẹt. Hãy hạ hàm dưới đồng thời mở rộng biên độ môi sang hai bên khi phát âm." },
+        { q: "Which of the following words contains the sound /ʌ/?", a: ["bus", "car", "dog", "book"], correctText: "bus", fact: "Từ 'bus' chính là ví dụ điển hình chứa âm ngắn /ʌ/, trong khi 'car' dùng /ɑ:/, 'dog' dùng /ɒ/, và 'book' dùng /ʊ/." },
+        { q: "Which of the following words contains the sound /ɒ/?", a: ["dog", "ball", "hat", "pig"], correctText: "dog", fact: "Từ 'dog' chứa âm /ɒ/ ngắn, phân biệt rõ rệt với âm /ɔ:/ dài sâu trong từ 'ball'." },
+        { q: "Which of the following words contains the sound /ɪ/?", a: ["pig", "read", "bell", "teacher"], correctText: "pig", fact: "Từ 'pig' mang âm ngắn dứt khoát /ɪ/. Hãy cẩn thận tránh kéo dài giọng thành /i:/ kẻo bị nhầm lẫn." },
+        { q: "Which of the following words contains the sound /ʊ/?", a: ["book", "shoe", "bus", "skirt"], correctText: "book", fact: "Chữ 'oo' trong từ 'book' được phát âm là /ʊ/ ngắn, cơ miệng thả lỏng, khác với âm /u:/ căng môi trong 'shoe'." },
+        { q: "Which of the following words contains the sound /ɜ:/?", a: ["skirt", "teacher", "car", "read"], correctText: "skirt", fact: "Từ 'skirt' mang âm /ɜ:/ dài đặc trưng, lưỡi hơi căng nhẹ ở giữa khoang miệng." },
+        { q: "Which of the following words contains the long sound /ɑ:/?", a: ["car", "hat", "bus", "ball"], correctText: "car", fact: "Cụm kí tự 'ar' trong từ 'car' là dấu hiệu nhận biết vô cùng quen thuộc của âm mở rộng miệng /ɑ:/." },
+        { q: "Which of the following words contains the long sound /ɔ:/?", a: ["ball", "dog", "book", "shoe"], correctText: "ball", fact: "Từ 'ball' chứa nguyên âm dài /ɔ:/, khẩu hình tròn sâu, kéo dài hơi hơn âm ngắn /ɒ/ của từ 'dog'." },
+        { q: "Which of the following words contains the sound /æ/?", a: ["hat", "bell", "car", "bus"], correctText: "hat", fact: "Từ 'hat' sở hữu âm bẹt /æ/, yêu cầu đè lưỡi xuống thấp và bẹt miệng rộng sang hai bên." }
+    ];
+
+    let shuffledQuestions = [];
+
+    function shuffle(array) {
+        let arr = [...array];
+        let currentIndex = arr.length, randomIndex;
+        while (currentIndex !== 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [arr[currentIndex], arr[randomIndex]] = [arr[randomIndex], arr[currentIndex]];
+        }
+        return arr;
+    }
+
+    function initAvatars() {
+        const grid = document.getElementById("avatarGrid");
+        grid.innerHTML = "";
+        avatars.forEach((av, i) => {
+            let div = document.createElement("div");
+            div.className = "avatar-option" + (i === 0 ? " selected" : "");
+            div.innerText = av;
+            div.onclick = () => {
+                document.querySelectorAll(".avatar-option").forEach(o => o.classList.remove("selected"));
+                div.classList.add("selected");
+                selectedAvatar = av;
+            };
+            grid.appendChild(div);
+        });
+    }
+    initAvatars();
+
+    function showScreen(n) {
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        document.getElementById("s" + n).classList.add("active");
+    }
+
+    function updateProgress() {
+        let total = shuffledQuestions.length;
+        let current = isReviewRound ? reviewIndex : index;
+        let percent = isReviewRound ? Math.round(((index + reviewIndex) / (total + wrongQuestionsIndices.length)) * 100) : Math.round((current / total) * 100);
+        document.getElementById("progressBar").style.width = Math.min(percent, 100) + "%";
+    }
+
+    function validateAndStart() {
+        let name = document.getElementById("name").value.trim();
+        let email = document.getElementById("email").value.trim().toLowerCase();
+        let mssv = document.getElementById("mssv").value.trim();
+        let emailErr = document.getElementById("emailError");
+
+        if (!name || !email || !mssv) {
+            alert("Hãy hoàn tất thông tin cá nhân trước khi thi đấu!");
+            return;
+        }
+
+        const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+        if (!gmailRegex.test(email)) {
+            emailErr.style.display = "block";
+            return;
+        } else {
+            emailErr.style.display = "none";
+        }
+
+        player = { name, email, mssv, avatar: selectedAvatar };
+        index = 0; score = 0;
+        wrongQuestionsIndices = [];
+        isReviewRound = false;
+        currentStreak = 0;
+        correctCount = 0;
+        wrongCount = 0;
+        
+        shuffledQuestions = shuffle(baseQuestions);
+        
+        document.getElementById("score").innerText = 0;
+        
+        let rt = document.getElementById("roundTitle");
+        if (rt) rt.innerText = "🌟 VÒNG CƠ BẢN";
+        
+        updateStreakUI();
+        
+        showScreen(2);
+        loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 8;
+        let timerEl = document.getElementById("timer");
+        let timerBox = document.getElementById("timerBox");
+        
+        timerEl.innerText = timeLeft;
+        timerBox.classList.remove("timer-urgent");
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerEl.innerText = timeLeft;
+
+            if (timeLeft <= 3 && timeLeft > 0) {
+                timerBox.classList.add("timer-urgent");
+                playSoundEffect('tick');
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timerBox.classList.remove("timer-urgent");
+                if (isReviewRound) {
+                    checkAnswerReview(-1);
+                } else {
+                    checkAnswer(-1);
+                }
+            }
+        }, 1000);
+    }
+
+    function updateStreakUI() {
+        let badge = document.getElementById("streakBadge");
+        if(currentStreak >= 3) {
+            badge.innerText = `🔥 Chuỗi: ${currentStreak}`;
+            badge.style.display = "block";
+            badge.classList.remove("animate__heartBeat");
+            void badge.offsetWidth; 
+            badge.classList.add("animate__heartBeat");
+        } else {
+            badge.style.display = "none";
+        }
+    }
+
+    function calculateStreakBonus() {
+        if (currentStreak < 3) return 0;
+        return Math.min((currentStreak - 1) * 10, 50);
+    }
+
+    function loadQuestion() {
+        updateProgress();
+        document.getElementById("funFactCard").style.display = "none";
+        document.querySelectorAll(".btnQ").forEach(b => b.disabled = false);
+
+        if (!isReviewRound) {
+            if (index >= shuffledQuestions.length) {
+                if (wrongQuestionsIndices.length > 0) {
+                    showScreen(3);
+                } else {
+                    endGameFlow();
+                }
+                return;
+            }
+
+            startTimer();
+            let q = shuffledQuestions[index];
+            document.getElementById("questionText").innerText = q.q;
+
+            let shuffledAnswers = shuffle(q.a);
+
+            let answersDiv = document.getElementById("answers");
+            answersDiv.innerHTML = "";
+
+            shuffledAnswers.forEach((ans, i) => {
+                let btn = document.createElement("button");
+                btn.className = `btnQ ans-${i}`;
+                btn.innerText = ans;
+                btn.onclick = () => checkAnswer(ans, btn);
+                answersDiv.appendChild(btn);
+            });
+        } else {
+            if (reviewIndex >= wrongQuestionsIndices.length) {
+                endGameFlow();
+                return;
+            }
+            startTimer();
+            let qIndex = wrongQuestionsIndices[reviewIndex];
+            let q = shuffledQuestions[qIndex];
+            document.getElementById("questionText").innerText = "[Ôn tập] " + q.q;
+
+            let shuffledAnswers = shuffle(q.a);
+
+            let answersDiv = document.getElementById("answers");
+            answersDiv.innerHTML = "";
+
+            shuffledAnswers.forEach((ans, i) => {
+                let btn = document.createElement("button");
+                btn.className = `btnQ ans-${i}`;
+                btn.innerText = ans;
+                btn.onclick = () => checkAnswerReview(ans, btn);
+                answersDiv.appendChild(btn);
+            });
+        }
+    }
+
+    function startReviewRound() {
+        isReviewRound = true;
+        reviewIndex = 0;
+        currentStreak = 0;
+        updateStreakUI();
+        
+        let rt = document.getElementById("roundTitle");
+        if (rt) rt.innerText = "🔄 VÒNG ÔN TẬP";
+        
+        showScreen(2);
+        loadQuestion();
+    }
+
+    function showFloatingScore(base, bonus, element) {
+        let floatEl = document.createElement("div");
+        floatEl.className = "floating-score";
+        let text = `+${base}`;
+        if (bonus > 0) text += ` (🔥+${bonus})`;
+        floatEl.innerText = text;
+        element.appendChild(floatEl);
+        setTimeout(() => floatEl.remove(), 1000);
+    }
+
+    function checkAnswer(chosenText, btnElement = null) {
+        clearInterval(timerInterval);
+        document.getElementById("timerBox").classList.remove("timer-urgent");
+
+        let buttons = document.querySelectorAll(".btnQ");
+        buttons.forEach(btn => btn.disabled = true);
+
+        let q = shuffledQuestions[index];
+        let correctText = q.correctText;
+
+        buttons.forEach(btn => {
+            if (btn.innerText === correctText) btn.classList.add("correct");
+        });
+
+        if (chosenText === correctText) {
+            currentStreak++;
+            updateStreakUI();
+            
+            let bonus = calculateStreakBonus();
+            let totalAdded = 100 + bonus;
+            
+            score += totalAdded;
+            correctCount++;
+            playSoundEffect('correct');
+            document.getElementById("score").innerText = score;
+            
+            if (btnElement) showFloatingScore(100, bonus, btnElement);
+            
+            index++;
+            setTimeout(loadQuestion, 1400);
+        } else {
+            if (btnElement) btnElement.classList.add("wrong");
+            currentStreak = 0;
+            updateStreakUI();
+            
+            wrongCount++;
+            playSoundEffect('wrong');
+            
+            if (!wrongQuestionsIndices.includes(index)) {
+                wrongQuestionsIndices.push(index);
+            }
+            
+            document.getElementById("funFactText").innerText = q.fact;
+            document.getElementById("funFactCard").style.display = "block";
+            document.getElementById("score").innerText = score;
+        }
+    }
+
+    function nextStepAfterFunFact() {
+        if (!isReviewRound) {
+            index++;
+            loadQuestion();
+        } else {
+            reviewIndex++;
+            loadQuestion();
+        }
+    }
+
+    function checkAnswerReview(chosenText, btnElement = null) {
+        clearInterval(timerInterval);
+        document.getElementById("timerBox").classList.remove("timer-urgent");
+
+        let buttons = document.querySelectorAll(".btnQ");
+        buttons.forEach(btn => btn.disabled = true);
+
+        let qIndex = wrongQuestionsIndices[reviewIndex];
+        let q = shuffledQuestions[qIndex];
+        let correctText = q.correctText;
+
+        buttons.forEach(btn => {
+            if (btn.innerText === correctText) btn.classList.add("correct");
+        });
+
+        if (chosenText === correctText) {
+            currentStreak++;
+            updateStreakUI();
+
+            let bonus = calculateStreakBonus();
+            let totalAdded = 10 + bonus;
+            
+            score += totalAdded;
+            correctCount++;
+            playSoundEffect('correct');
+            document.getElementById("score").innerText = score;
+            if(btnElement) showFloatingScore(10, bonus, btnElement);
+
+            reviewIndex++;
+            setTimeout(loadQuestion, 1400);
+        } else {
+            if (btnElement) btnElement.classList.add("wrong");
+            currentStreak = 0; 
+            updateStreakUI();
+
+            wrongCount++;
+            playSoundEffect('wrong');
+            
+            document.getElementById("funFactText").innerText = q.fact;
+            document.getElementById("funFactCard").style.display = "block";
+            document.getElementById("score").innerText = score;
+        }
+    }
+
+    function endGameFlow() {
+        playSoundEffect('finish'); 
+        
+        saveScore();
+        showScreen(4);
+        
+        document.getElementById("chartCorrect").style.height = "0%";
+        document.getElementById("chartWrong").style.height = "0%";
+
+        setTimeout(loadBoardAndStats, 100);
+    }
+
+    function saveScore() {
+        let data = JSON.parse(localStorage.getItem("leaderboard_vowel_online")) || [];
+        let now = new Date();
+        let timeStr = now.getHours() + ":" + (now.getMinutes()<10?'0':'') + now.getMinutes() + " " + now.getDate() + "/" + (now.getMonth()+1);
+
+        data.push({ 
+            name: player.name, 
+            score: score, 
+            avatar: player.avatar, 
+            mssv: player.mssv,
+            time: timeStr
+        });
+        
+        data.sort((a, b) => b.score - a.score);
+        data = data.slice(0, 10);
+        localStorage.setItem("leaderboard_vowel_online", JSON.stringify(data));
+    }
+
+    function loadBoardAndStats() {
+        let data = JSON.parse(localStorage.getItem("leaderboard_vowel_online")) || [];
+        let html = "";
+        data.forEach((p, i) => {
+            let medal = ["🥇", "🥈", "🥉"][i] || "🎖️";
+            html += `<div class="rank">
+                <span><span style="font-size:18px; margin-right:8px;">${medal}</span>${p.name} (MSSV: ${p.mssv})</span>
+                <span style="font-weight:900; color:var(--kahoot-bg);">${p.score} pts</span>
+            </div>`;
+        });
+        document.getElementById("board").innerHTML = html;
+
+        let totalQ = correctCount + wrongCount;
+        let pctCor = totalQ > 0 ? Math.round((correctCount / totalQ) * 100) : 0;
+        let pctWr = totalQ > 0 ? Math.round((wrongCount / totalQ) * 100) : 0;
+
+        document.getElementById("countCorrect").innerText = correctCount;
+        document.getElementById("countWrong").innerText = wrongCount;
+
+        document.getElementById("valCorrect").innerText = pctCor + "%";
+        document.getElementById("valWrong").innerText = pctWr + "%";
+
+        document.getElementById("chartCorrect").style.height = (pctCor > 6 ? pctCor : 6) + "%";
+        document.getElementById("chartWrong").style.height = (pctWr > 6 ? pctWr : 6) + "%";
+
+        let resultTitle = score >= 2500 ? "🌟 Thần đồng ngữ âm siêu cấp!" :
+                          score >= 1300 ? "👏 Thành tích cực kỳ xuất sắc!" : "📚 Hãy tiếp tục rèn luyện thêm nhé!";
+        document.getElementById("resultMsg").innerText = resultTitle;
+        document.getElementById("resultDetail").innerText = `${player.avatar} ${player.name} (MSSV: ${player.mssv}) — Điểm chung cuộc: ${score}`;
+    }
+
+    function resetGame() {
+        document.getElementById("chartCorrect").style.height = "0%";
+        document.getElementById("chartWrong").style.height = "0%";
+        showScreen(1);
+    }
+</script>
+</body>
+</html>
